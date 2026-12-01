@@ -7,7 +7,7 @@ from qgis.utils import iface
 
 from requests.exceptions import MissingSchema, ConnectionError
 
-from ...tools.capabilities import CapabilitiesConnectionException, get_capabilities
+from ...tools.capabilities import CapabilitiesConnectionException, get_capabilities, get_basic_auth
 from ...tools.connection import CONNECTION
 from .base_layer import BaseLayer
 
@@ -80,11 +80,10 @@ class BaseMapLayer(BaseLayer):
         return auth.get('user', ''), auth.get('password', '')
 
     def getAuthParams(self, credentials):
-        """ Dodanie loginu i hasła do adresu warstwy """
+        """ Dodanie nagłówka autoryzacji do źródła warstwy """
         if not credentials:
             return ''
-        user, password = credentials
-        return f"&username={quote(user, safe='')}&password={quote(password, safe='')}"
+        return f"&http-header:Authorization={quote(get_basic_auth(credentials), safe='')}"
 
     def getEpsg(self, parameters):
         """ Układ współrzędnych """

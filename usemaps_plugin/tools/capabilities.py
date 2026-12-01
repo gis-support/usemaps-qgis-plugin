@@ -23,14 +23,17 @@ class CapabilitiesConnectionException(Exception):
             self.code = code
             super().__init__(*args, **kwargs)
 
+def get_basic_auth(credentials: Tuple[str, str]) -> str:
+    """ Wartość nagłówka autoryzacji Basic na podstawie loginu i hasła """
+    return 'Basic ' + base64.b64encode(':'.join(credentials).encode('utf-8')).decode('utf-8')
+
 def get_capabilities(url: str, service_type: str, credentials: Optional[Tuple[str, str]] = None) -> Union[WebMapService, WebFeatureService]:
     manager = QgsNetworkAccessManager()
 
     request_url = f'{url}?service={service_type}&request=GetCapabilities'
     request = QNetworkRequest(QUrl(request_url))
     if credentials:
-        token = base64.b64encode(':'.join(credentials).encode('utf-8'))
-        request.setRawHeader(b'Authorization', b'Basic ' + token)
+        request.setRawHeader(b'Authorization', get_basic_auth(credentials).encode('utf-8'))
     reply = manager.blockingGet(request)
 
     if reply.error() != QNetworkReply.NetworkError.NoError or not reply.content():
