@@ -967,7 +967,7 @@ class FeatureLayer(QObject, Logger):
                 f"{attr['name']}:{'integer' if attr.get('data_type', {}).get('name') == 'integer' else 'double' if attr.get('data_type', {}).get('name') in ('decimal', 'float') else 'string(999999)'}"
                 for attr in ds_meta['data']['attributes_schema']['attributes']
                 if attr.get('data_type', {}).get('name') != 'geometric' and attr['name'] != 'geom'
-                # dla użytkowników pobieramy tylko id i nazwę (bez danych wrażliwych)
+                # dla użytkowników pobieramy tylko id i nazwę
                 and (datasource_name != 'users_users' or attr['name'] in ('id', 'name'))
             ),
             datasource_name,
@@ -986,7 +986,7 @@ class FeatureLayer(QObject, Logger):
             f'/api/v2/datasources-features/read/{datasource_name}?with_geometry=false',
             payload={"data": {
                 "filter_expression": {},
-                # dla użytkowników API zwraca tylko id i nazwę (bez danych wrażliwych)
+                # dla użytkowników API zwraca tylko id i nazwę
                 **({"attributes": ["name"]} if datasource_name == 'users_users' else {})
             }},
             sync=True
