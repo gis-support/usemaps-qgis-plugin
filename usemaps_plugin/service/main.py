@@ -60,7 +60,8 @@ class ServiceProvider():
             self.dockwidget.connectButton.setChecked(False)
             self.dockwidget.offers_projects_reset()
             self.dockwidget.clear_treeview()
-            self.dockwidget.projects_proxy_model.sourceModel().clear()
+            if projects_model := self.dockwidget.projects_proxy_model.sourceModel():
+                projects_model.clear()
 
         apply_adaptive_palette(self.dockwidget)
 

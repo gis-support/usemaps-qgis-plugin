@@ -485,7 +485,7 @@ class MainDockWidget(QtWidgets.QDockWidget, FORM_CLASS, Logger):
             res = CONNECTION.get(f"/api/v2/projects/{project_info['id']}", sync=True)
 
             if not res or not res.get('data', {}).get('layers'):
-                self.message(self.tr("Mapa nie zawiera żadnych warstw lub wystąpił błąd."), level=Qgis.Warning)
+                self.message(self.tr("Mapa nie zawiera żadnych warstw lub wystąpił błąd."), level=Qgis.MessageLevel.Warning)
                 return
 
             # Tworzenie głównej grupy projektu w QGIS
@@ -669,7 +669,7 @@ class MainDockWidget(QtWidgets.QDockWidget, FORM_CLASS, Logger):
             self.offers_projects_proxy_model.sort(0, Qt.SortOrder.AscendingOrder)
             self._offers_projects_sort_state[0] = 1
         else:
-            order = Qt.SortOrder.AscendingOrder if next_state == 1 else Qt.DescendingOrder
+            order = Qt.SortOrder.AscendingOrder if next_state == 1 else Qt.SortOrder.DescendingOrder
             header.setSortIndicator(logical_index, order)
             self.offers_projects_proxy_model.sort(logical_index, order)
 

@@ -11,7 +11,8 @@ from qgis.core import (QgsCoordinateTransform, QgsCoordinateReferenceSystem, Qgs
                        QgsProject, QgsVectorLayer, QgsTask, QgsApplication, QgsFeature, Qgis, QgsFeatureRequest,
                        QgsSingleSymbolRenderer, QgsMarkerSymbol, QgsLineSymbol, QgsFillSymbol, QgsPalLayerSettings,
                        QgsVectorLayerSimpleLabeling, QgsTextFormat, QgsWkbTypes, QgsCategorizedSymbolRenderer,
-                       QgsRendererCategory,QgsSymbol, QgsUnitTypes, QgsRuleBasedRenderer, QgsField, QgsFields, QgsDefaultValue, QgsAttributeTableConfig)
+                       QgsRendererCategory,QgsSymbol, QgsUnitTypes, QgsRuleBasedRenderer, QgsField, QgsFields, QgsDefaultValue, QgsAttributeTableConfig,
+                       QgsLabeling)
 from qgis.utils import iface
 from qgis.PyQt.QtXml import QDomDocument
 from qgis.PyQt.QtCore import QObject, pyqtSignal, QDate, QDateTime, QTime, QVariant
@@ -300,7 +301,7 @@ class FeatureLayer(QObject, Logger):
         color = QColor(next((style_dict.get(k) for k in ('fill-color', 'line-color', 'circle-color') \
                              if style_dict.get(k)), '#3388ff'))
 
-        if geom_type == QgsWkbTypes.PolygonGeometry:
+        if geom_type == QgsWkbTypes.GeometryType.PolygonGeometry:
             dash_array = style_dict.get('line-dash', [])
             outline_color = QColor(style_dict.get('fill-outline-color', '#000000'))
             outline_color.setAlphaF(float(style_dict.get('fill-outline-opacity', 1.0)))
@@ -324,10 +325,10 @@ class FeatureLayer(QObject, Logger):
 
             symbol_layer = symbol.symbolLayer(0)
             if symbol_layer:
-                symbol_layer.setStrokeWidthUnit(QgsUnitTypes.RenderPoints)
+                symbol_layer.setStrokeWidthUnit(QgsUnitTypes.RenderUnit.RenderPoints)
                 symbol_layer.setStrokeColor(outline_color)
 
-        elif geom_type == QgsWkbTypes.LineGeometry:
+        elif geom_type == QgsWkbTypes.GeometryType.LineGeometry:
             symbol = QgsLineSymbol.createSimple({
                 'line_color': color.name(),
                 'line_width': str(style_dict.get('line-width', 1.0) * 0.75),
@@ -337,7 +338,7 @@ class FeatureLayer(QObject, Logger):
                 symbol.symbolLayer(0).setCustomDashVector(style_dict['line-dash'])
                 symbol.symbolLayer(0).setUseCustomDashPattern(True)
 
-            symbol.setWidthUnit(QgsUnitTypes.RenderPoints)
+            symbol.setWidthUnit(QgsUnitTypes.RenderUnit.RenderPoints)
 
             opacity = style_dict.get('line-opacity')
             if opacity is None:
@@ -347,7 +348,7 @@ class FeatureLayer(QObject, Logger):
 
             symbol.setOpacity(float(opacity) if opacity is not None else 1.0)
 
-        elif geom_type == QgsWkbTypes.PointGeometry:
+        elif geom_type == QgsWkbTypes.GeometryType.PointGeometry:
             outline_width = style_dict.get('circle-outline-width', 0)
             outline_color = QColor(style_dict.get('circle-outline-color', '#000000'))
             outline_color.setAlphaF(float(style_dict.get('circle-outline-opacity', 1.0)))
@@ -359,12 +360,12 @@ class FeatureLayer(QObject, Logger):
                 'outline_width': str(outline_width * 0.75),
                 'outline_style': 'solid' if outline_width else 'no'
             })
-            symbol.setSizeUnit(QgsUnitTypes.RenderPoints)
+            symbol.setSizeUnit(QgsUnitTypes.RenderUnit.RenderPoints)
             symbol.setOpacity(style_dict.get('fill-opacity', style_dict.get('opacity', 1.0)))
 
             symbol_layer = symbol.symbolLayer(0)
             if symbol_layer:
-                symbol_layer.setStrokeWidthUnit(QgsUnitTypes.RenderPoints)
+                symbol_layer.setStrokeWidthUnit(QgsUnitTypes.RenderUnit.RenderPoints)
                 symbol_layer.setStrokeColor(outline_color)
 
         else:
@@ -544,7 +545,7 @@ class FeatureLayer(QObject, Logger):
 
         text_format = QgsTextFormat()
         text_format.setSize(labels_cfg.get('font-size', 12) * 0.85)
-        text_format.setSizeUnit(QgsUnitTypes.RenderPoints)
+        text_format.setSizeUnit(QgsUnitTypes.RenderUnit.RenderPoints)
         text_format.setColor(QColor(labels_cfg.get('font-color', '#000000')))
 
         if labels_cfg.get('font-weight') == 'bold':
@@ -557,7 +558,7 @@ class FeatureLayer(QObject, Logger):
             buffer.setEnabled(True)
             buffer.setColor(QColor(labels_cfg.get('stroke-color', '#FFFFFF')))
             buffer.setSize(labels_cfg.get('stroke-width', 1.0) * 0.75)
-            buffer.setSizeUnit(QgsUnitTypes.RenderPoints)
+            buffer.setSizeUnit(QgsUnitTypes.RenderUnit.RenderPoints)
             text_format.setBuffer(buffer)
 
         settings.setFormat(text_format)
@@ -567,11 +568,15 @@ class FeatureLayer(QObject, Logger):
         settings.yOffset = labels_cfg.get('offset-y', 0) * 0.75
 
         # Pozycjonowanie zależne od geometrii
-        if geom_type == QgsWkbTypes.PolygonGeometry:
-            settings.placement = QgsPalLayerSettings.AroundPoint
-        elif geom_type == QgsWkbTypes.LineGeometry:
-            settings.placement = QgsPalLayerSettings.Line
-            settings.placementFlags = QgsPalLayerSettings.OnLine | QgsPalLayerSettings.MapOrientation
+        if geom_type == QgsWkbTypes.GeometryType.PolygonGeometry:
+            settings.placement = QgsPalLayerSettings.Placement.AroundPoint
+        elif geom_type == QgsWkbTypes.GeometryType.LineGeometry:
+            settings.placement = QgsPalLayerSettings.Placement.Line
+            line_settings = settings.lineSettings()
+            line_settings.setPlacementFlags(
+                QgsLabeling.LinePlacementFlag.OnLine | QgsLabeling.LinePlacementFlag.MapOrientation
+            )
+            settings.setLineSettings(line_settings)
 
         return settings
 
@@ -954,7 +959,7 @@ class FeatureLayer(QObject, Logger):
         list(
             QgsProject.instance().removeMapLayer(layer.id())
             for layer in QgsProject.instance().mapLayersByName(datasource_name)
-            if layer.providerType() == 'memory' and layer.geometryType() == QgsWkbTypes.NullGeometry
+            if layer.providerType() == 'memory' and layer.geometryType() == QgsWkbTypes.GeometryType.NullGeometry
         )
 
         ds_meta = CONNECTION.get(f'/api/v2/datasources/{datasource_name}', sync=True)
