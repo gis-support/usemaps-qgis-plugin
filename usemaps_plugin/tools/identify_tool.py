@@ -24,7 +24,7 @@ class UsemapsIdentifyTool(QgsMapToolIdentify):
         self.dock = dock_widget
         self.identified_layer = None
 
-        self.geometry = QgsRubberBand(self.canvas, QgsWkbTypes.PolygonGeometry)
+        self.geometry = QgsRubberBand(self.canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
         self.geometry.setColor(QColor('red'))
         self.geometry.setFillColor(QColor(255, 165, 0, 100))
         self.geometry.setWidth(3)
@@ -47,10 +47,10 @@ class UsemapsIdentifyTool(QgsMapToolIdentify):
         """Identyfikuje obiekt na podstawie kliknięcia z uwzględnieniem tolerancji"""
         layer = self.canvas.currentLayer()
 
-        if not layer or layer.type() != QgsMapLayer.VectorLayer or e.button() != Qt.MouseButton.LeftButton or layer not in self.canvas.layers():
+        if not layer or layer.type() != QgsMapLayer.LayerType.VectorLayer or e.button() != Qt.MouseButton.LeftButton or layer not in self.canvas.layers():
             return
 
-        results = self.identify(e.originalPixelPoint().x(), e.originalPixelPoint().y(), [layer], self.TopDownStopAtFirst)
+        results = self.identify(e.originalPixelPoint().x(), e.originalPixelPoint().y(), [layer], QgsMapToolIdentify.IdentifyMode.TopDownStopAtFirst)
 
         if not results:
             layer.removeSelection()
@@ -63,9 +63,9 @@ class UsemapsIdentifyTool(QgsMapToolIdentify):
     def _extract_field_names(self, elements, valid_fields):
         """Generuje nazwy pól na podstawie elementów formularza warstwy"""
         for el in elements:
-            if el.type() == QgsAttributeEditorElement.AeTypeField and el.name() in valid_fields:
+            if el.type() == QgsAttributeEditorElement.AttributeEditorType.AeTypeField and el.name() in valid_fields:
                 yield el.name()
-            elif el.type() == QgsAttributeEditorElement.AeTypeContainer:
+            elif el.type() == QgsAttributeEditorElement.AttributeEditorType.AeTypeContainer:
                 yield from self._extract_field_names(el.children(), valid_fields)
 
     def _process_feature(self, feature: Optional[QgsFeature], layer: QgsMapLayer) -> None:

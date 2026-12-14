@@ -44,19 +44,19 @@ class MVTLayer(QObject, Logger):
         })
         symbol.setOpacity(float(style_dict.get('fill-opacity', style_dict.get('opacity', 1.0))))
         sl = symbol.symbolLayer(0)
-        sl.setStrokeWidthUnit(QgsUnitTypes.RenderPoints)
+        sl.setStrokeWidthUnit(QgsUnitTypes.RenderUnit.RenderPoints)
         sl.setStrokeColor(outline_color)
         return symbol
 
     @staticmethod
     def create_labeling_style(labels_cfg: dict) -> QgsVectorTileBasicLabelingStyle:
         label_style = QgsVectorTileBasicLabelingStyle()
-        label_style.setGeometryType(QgsWkbTypes.PolygonGeometry)
+        label_style.setGeometryType(QgsWkbTypes.GeometryType.PolygonGeometry)
 
         settings = QgsPalLayerSettings()
         text_format = QgsTextFormat()
         text_format.setSize(labels_cfg.get('font-size', 12) * 0.7)
-        text_format.setSizeUnit(QgsUnitTypes.RenderPoints)
+        text_format.setSizeUnit(QgsUnitTypes.RenderUnit.RenderPoints)
         text_format.setColor(QColor(labels_cfg.get('font-color', '#000000')))
 
         if labels_cfg.get('font-weight') == 'bold':
@@ -69,13 +69,13 @@ class MVTLayer(QObject, Logger):
             buffer_settings.setEnabled(True)
             buffer_settings.setColor(QColor(labels_cfg.get('stroke-color', '#FFFFFF')))
             buffer_settings.setSize(labels_cfg.get('stroke-width', 1.0) * 0.5)
-            buffer_settings.setSizeUnit(QgsUnitTypes.RenderPoints)
+            buffer_settings.setSizeUnit(QgsUnitTypes.RenderUnit.RenderPoints)
             text_format.setBuffer(buffer_settings)
 
         settings.setFormat(text_format)
         settings.xOffset = labels_cfg.get('offset-x', 0) * 0.6
         settings.yOffset = labels_cfg.get('offset-y', 0) * 0.6
-        settings.placement = QgsPalLayerSettings.Free
+        settings.placement = QgsPalLayerSettings.Placement.Free
 
         attr_adv = labels_cfg.get('attributes_advanced', {}).get('text', '')
         if attr_adv:
@@ -105,7 +105,7 @@ class MVTLayer(QObject, Logger):
 
         tile_style = QgsVectorTileBasicRendererStyle()
         tile_style.setLayerName(layer_name)
-        tile_style.setGeometryType(QgsWkbTypes.PolygonGeometry)
+        tile_style.setGeometryType(QgsWkbTypes.GeometryType.PolygonGeometry)
         tile_style.setFilterExpression(filter_expr)
         tile_style.setSymbol(self.create_symbol(style_dict))
         if minzoom is not None:
@@ -134,7 +134,7 @@ class MVTLayer(QObject, Logger):
 
         layer = QgsVectorTileLayer(bytes(uri.encodedUri()).decode(), title)
         if not layer.isValid():
-            self.message(self.tr("Nie udało się wczytać warstwy MVT: {}.").format(title), level=Qgis.Warning)
+            self.message(self.tr("Nie udało się wczytać warstwy MVT: {}.").format(title), level=Qgis.MessageLevel.Warning)
             return
 
         minzoom = style_data.get('minzoom')
